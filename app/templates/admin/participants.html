@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Participants - {{ event.event_name }}</h3>
+<a href="/admin/events" class="btn btn-outline-secondary btn-sm mb-3">Back</a>
+<table class="table table-bordered">
+    <thead><tr><th>Name</th><th>Roll No</th><th>Branch</th><th>Registered At</th><th>Attendance</th><th>Update</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+        <tr>
+            <td>{{ r.student.full_name }}</td>
+            <td>{{ r.student.roll_number }}</td>
+            <td>{{ r.student.branch }}</td>
+            <td>{{ r.registered_at }}</td>
+            <td>{{ r.attendance }}</td>
+            <td>
+                <form method="post" action="/admin/attendance/{{ r.registration_id }}" class="d-flex gap-1">
+                    <select name="attendance" class="form-select form-select-sm">
+                        <option {% if r.attendance == 'Not Marked' %}selected{% endif %}>Not Marked</option>
+                        <option {% if r.attendance == 'Present' %}selected{% endif %}>Present</option>
+                        <option {% if r.attendance == 'Absent' %}selected{% endif %}>Absent</option>
+                    </select>
+                    <button class="btn btn-sm btn-primary">Save</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="6" class="text-center">No participants yet</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

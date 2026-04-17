@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Manage Venues</h3>
+<form method="post" class="card p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-4"><input class="form-control" name="venue_name" placeholder="Venue Name" required></div>
+        <div class="col-md-4"><input class="form-control" name="location" placeholder="Location" required></div>
+        <div class="col-md-3"><input class="form-control" name="capacity" type="number" placeholder="Capacity" required></div>
+        <div class="col-md-1"><button class="btn btn-primary w-100">Add</button></div>
+    </div>
+</form>
+<table class="table table-bordered">
+    <thead><tr><th>Name</th><th>Location</th><th>Capacity</th></tr></thead>
+    <tbody>
+    {% for v in venues %}
+        <tr><td>{{ v.venue_name }}</td><td>{{ v.location }}</td><td>{{ v.capacity }}</td></tr>
+    {% else %}
+        <tr><td colspan="3" class="text-center">No venues found</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

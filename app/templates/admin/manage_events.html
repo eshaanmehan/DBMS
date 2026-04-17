@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between">
+    <h3>Manage Events</h3>
+    <a class="btn btn-primary btn-sm" href="/admin/events/new">Add Event</a>
+</div>
+<table class="table table-bordered mt-3">
+    <thead><tr><th>Name</th><th>Date</th><th>Category</th><th>Venue</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+        <tr>
+            <td>{{ e.event_name }}</td>
+            <td>{{ e.event_date }}</td>
+            <td>{{ e.category.category_name }}</td>
+            <td>{{ e.venue.venue_name }}</td>
+            <td>{{ e.status }}</td>
+            <td class="d-flex gap-1">
+                <a class="btn btn-sm btn-outline-dark" href="/admin/events/{{ e.event_id }}/participants">Participants</a>
+                <form method="post" action="/admin/events/delete/{{ e.event_id }}" onsubmit="return confirm('Delete event?');">
+                    <button class="btn btn-sm btn-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="6" class="text-center">No events found</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

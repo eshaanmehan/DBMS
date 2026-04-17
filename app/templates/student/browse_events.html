@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between">
+    <h3>Browse Events</h3>
+    <a href="/student/dashboard" class="btn btn-outline-secondary btn-sm">Back</a>
+</div>
+<form method="get" class="row g-2 my-3">
+    <div class="col-md-4">
+        <select name="category_id" class="form-select">
+            <option value="">All Categories</option>
+            {% for c in categories %}
+                <option value="{{ c.category_id }}" {% if selected_cat == c.category_id %}selected{% endif %}>{{ c.category_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4"><input class="form-control" name="q" value="{{ q }}" placeholder="Search event name"></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Apply</button></div>
+</form>
+<table class="table table-bordered table-striped">
+    <thead><tr><th>Event</th><th>Category</th><th>Date</th><th>Venue</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+        <tr>
+            <td>{{ e.event_name }}</td>
+            <td>{{ e.category.category_name }}</td>
+            <td>{{ e.event_date }}</td>
+            <td>{{ e.venue.venue_name }}</td>
+            <td>{{ e.status }}</td>
+            <td>
+                <form method="post" action="/student/register-event/{{ e.event_id }}">
+                    <button class="btn btn-sm btn-success">Register</button>
+                </form>
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="6" class="text-center">No events found</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

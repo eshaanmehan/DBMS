@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between">
+    <h3>My Registrations</h3>
+    <a href="/student/dashboard" class="btn btn-outline-secondary btn-sm">Back</a>
+</div>
+<table class="table table-bordered mt-3">
+    <thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Status</th><th>Attendance</th><th>Registered At</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+        <tr>
+            <td>{{ r.event.event_name }}</td>
+            <td>{{ r.event.event_date }}</td>
+            <td>{{ r.event.venue.venue_name }}</td>
+            <td>{{ r.event.status }}</td>
+            <td>{{ r.attendance }}</td>
+            <td>{{ r.registered_at }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="6" class="text-center">No registrations yet</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

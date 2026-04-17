@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Admin Login</h3>
+<form method="post" class="card p-3 col-md-6">
+    <label class="form-label">Username</label>
+    <input name="username" class="form-control" required>
+    <label class="form-label mt-2">Password</label>
+    <input name="password" type="password" class="form-control" required>
+    <button class="btn btn-dark mt-3">Login</button>
+    <p class="small text-muted mt-2">Default: admin / admin123</p>
+</form>
+{% endblock %}

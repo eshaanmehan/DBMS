@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Add Event</h3>
+<form method="post" class="card p-3">
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Event Name</label><input name="event_name" class="form-control" required></div>
+        <div class="col-md-6"><label class="form-label">Date</label><input name="event_date" type="date" class="form-control" required></div>
+        <div class="col-md-12"><label class="form-label">Description</label><textarea name="description" class="form-control" required></textarea></div>
+        <div class="col-md-4"><label class="form-label">Category</label><select name="category_id" class="form-select">{% for c in categories %}<option value="{{ c.category_id }}">{{ c.category_name }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><label class="form-label">Venue</label><select name="venue_id" class="form-select">{% for v in venues %}<option value="{{ v.venue_id }}">{{ v.venue_name }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><label class="form-label">Max Capacity</label><input name="max_capacity" type="number" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label">Start Time</label><input name="start_time" type="time" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label">End Time</label><input name="end_time" type="time" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label">Status</label>
+            <select name="status" class="form-select">
+                <option>Upcoming</option><option>Ongoing</option><option>Completed</option><option>Cancelled</option>
+            </select>
+        </div>
+    </div>
+    <button class="btn btn-primary mt-3">Save Event</button>
+</form>
+{% endblock %}

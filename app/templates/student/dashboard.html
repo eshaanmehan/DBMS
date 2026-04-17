@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center">
+    <h3>Welcome, {{ student.full_name }}</h3>
+    <a class="btn btn-outline-danger btn-sm" href="/student/logout">Logout</a>
+</div>
+<div class="row mt-3">
+    <div class="col-md-4"><div class="card p-3"><h5>Events Available</h5><p class="fs-4">{{ available }}</p></div></div>
+    <div class="col-md-4"><div class="card p-3"><h5>My Registrations</h5><p class="fs-4">{{ my_regs }}</p></div></div>
+</div>
+<div class="mt-4">
+    <a class="btn btn-primary" href="/student/events">Browse Events</a>
+    <a class="btn btn-outline-primary" href="/student/my-registrations">My Registrations</a>
+</div>
+<h5 class="mt-4">Next 3 Upcoming Events</h5>
+<ul class="list-group">
+    {% for e in upcoming %}
+        <li class="list-group-item">{{ e.event_name }} - {{ e.event_date }}</li>
+    {% else %}
+        <li class="list-group-item">No upcoming events</li>
+    {% endfor %}
+</ul>
+{% endblock %}
