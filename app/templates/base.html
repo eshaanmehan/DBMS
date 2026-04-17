@@ -3,22 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ title if title else "Smart Campus Events" }}</title>
+    <title>{% block title %}Smart Campus Event Management System{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body>
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+<body class="d-flex flex-column min-vh-100">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
     <div class="container">
-        <a class="navbar-brand" href="/">Smart Campus Events</a>
-        <div class="navbar-nav">
-            <a class="nav-link" href="/student/login">Student</a>
-            <a class="nav-link" href="/admin/login">Admin</a>
+        <a class="navbar-brand fw-semibold" href="/">
+            <i class="bi bi-calendar-event me-2"></i>Smart Campus Event Management System
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain" aria-controls="navMain" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMain">
+            <ul class="navbar-nav ms-auto gap-lg-2">
+                <li class="nav-item"><a class="nav-link" href="/student/login"><i class="bi bi-person me-1"></i>Student</a></li>
+                <li class="nav-item"><a class="nav-link" href="/admin/login"><i class="bi bi-shield-lock me-1"></i>Admin</a></li>
+            </ul>
         </div>
     </div>
 </nav>
-<main class="container py-4">
+
+<main class="container py-4 flex-grow-1">
     {% block content %}{% endblock %}
 </main>
+
+<footer class="footer mt-auto py-4 bg-white border-top">
+    <div class="container small text-muted">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <strong class="text-dark">Smart Campus Event Management System</strong><br>
+                College DBMS mini-project — events, registrations, venues, attendance.
+            </div>
+            <div class="col-md-6 text-md-end">
+                <span class="text-dark">Stack:</span> FastAPI · Jinja2 · Bootstrap 5 · SQLAlchemy · SQLite/MySQL<br>
+                <span class="text-dark">Access:</span> Students register for events · Admins manage data
+            </div>
+        </div>
+        <p class="mb-0 mt-3 text-center">&copy; {{ 2026 }} Campus Events Project</p>
+    </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

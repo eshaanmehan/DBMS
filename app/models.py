@@ -75,6 +75,11 @@ class Event(Base):
         default="Upcoming",
         nullable=False,
     )
+    organizer = Column(String(120), nullable=True)
+    contact_email = Column(String(100), nullable=True)
+    event_type = Column(String(50), nullable=True)
+    duration = Column(String(80), nullable=True)
+    poster_url = Column(String(255), nullable=True)
     created_by = Column(Integer, ForeignKey("admin.admin_id"), nullable=False)
     created_at = Column(DateTime, server_default=func.now())
 

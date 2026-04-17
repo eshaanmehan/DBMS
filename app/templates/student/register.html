@@ -1,15 +1,59 @@
 {% extends "base.html" %}
+{% block title %}Student Registration · Smart Campus Events{% endblock %}
 {% block content %}
-<h3>Student Registration</h3>
-<form method="post" class="card p-3">
-    <div class="row g-3">
-        <div class="col-md-6"><label class="form-label">Full Name</label><input name="full_name" class="form-control" required></div>
-        <div class="col-md-6"><label class="form-label">Roll Number</label><input name="roll_number" class="form-control" required></div>
-        <div class="col-md-6"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required></div>
-        <div class="col-md-6"><label class="form-label">Password</label><input name="password" type="password" class="form-control" required></div>
-        <div class="col-md-6"><label class="form-label">Branch</label><input name="branch" class="form-control" placeholder="CSE" required></div>
-        <div class="col-md-6"><label class="form-label">Year</label><select name="year" class="form-select"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <span class="page-header-icon"><i class="bi bi-person-plus fs-4"></i></span>
+            <div>
+                <h1 class="h3 fw-bold mb-1">Student Registration</h1>
+                <p class="text-muted small mb-0">Create your profile once. Roll number and email must be unique in the database.</p>
+            </div>
+        </div>
+        {% if error %}
+        <div class="alert alert-danger rounded-3"><i class="bi bi-exclamation-triangle me-2"></i>{{ error }}</div>
+        {% endif %}
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4 p-md-5">
+                <form method="post">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Full Name</label>
+                            <input name="full_name" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Roll Number</label>
+                            <input name="roll_number" class="form-control" placeholder="e.g. 21CS001" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Email</label>
+                            <input name="email" type="email" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Password</label>
+                            <input name="password" type="password" class="form-control" minlength="4" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Branch</label>
+                            <input name="branch" class="form-control" placeholder="CSE / ECE / …" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Year</label>
+                            <select name="year" class="form-select">
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-check2-circle me-2"></i>Register</button>
+                        <a class="btn btn-outline-secondary btn-lg" href="/student/login">Back to Login</a>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
-    <button class="btn btn-primary mt-3">Register</button>
-</form>
+</div>
 {% endblock %}

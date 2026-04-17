@@ -1,40 +1,106 @@
 {% extends "base.html" %}
+{% block title %}Browse Events · Smart Campus Events{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between">
-    <h3>Browse Events</h3>
-    <a href="/student/dashboard" class="btn btn-outline-secondary btn-sm">Back</a>
-</div>
-<form method="get" class="row g-2 my-3">
-    <div class="col-md-4">
-        <select name="category_id" class="form-select">
-            <option value="">All Categories</option>
-            {% for c in categories %}
-                <option value="{{ c.category_id }}" {% if selected_cat == c.category_id %}selected{% endif %}>{{ c.category_name }}</option>
-            {% endfor %}
-        </select>
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-calendar3 me-2 text-primary"></i>Browse Events</h1>
+        <p class="text-muted small mb-0">Search, filter by category or date, then register. Capacity is enforced in the database.</p>
     </div>
-    <div class="col-md-4"><input class="form-control" name="q" value="{{ q }}" placeholder="Search event name"></div>
-    <div class="col-md-2"><button class="btn btn-primary w-100">Apply</button></div>
-</form>
-<table class="table table-bordered table-striped">
-    <thead><tr><th>Event</th><th>Category</th><th>Date</th><th>Venue</th><th>Status</th><th>Action</th></tr></thead>
-    <tbody>
-    {% for e in events %}
-        <tr>
-            <td>{{ e.event_name }}</td>
-            <td>{{ e.category.category_name }}</td>
-            <td>{{ e.event_date }}</td>
-            <td>{{ e.venue.venue_name }}</td>
-            <td>{{ e.status }}</td>
-            <td>
-                <form method="post" action="/student/register-event/{{ e.event_id }}">
-                    <button class="btn btn-sm btn-success">Register</button>
-                </form>
-            </td>
-        </tr>
-    {% else %}
-        <tr><td colspan="6" class="text-center">No events found</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
+    <a href="/student/dashboard" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-2"></i>Dashboard</a>
+</div>
+
+{% if info_message %}
+<div class="alert alert-success rounded-3 shadow-sm"><i class="bi bi-check-circle me-2"></i>{{ info_message }}</div>
+{% endif %}
+{% if error_message %}
+<div class="alert alert-danger rounded-3 shadow-sm"><i class="bi bi-exclamation-triangle me-2"></i>{{ error_message }}</div>
+{% endif %}
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+        <h2 class="h6 fw-bold text-uppercase text-muted mb-3">Filters</h2>
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Category</label>
+                <select name="category_id" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for c in categories %}
+                        <option value="{{ c.category_id }}" {% if selected_cat == c.category_id %}selected{% endif %}>{{ c.category_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Search title</label>
+                <input class="form-control" name="q" value="{{ q }}" placeholder="Keyword in event name">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">From date</label>
+                <input class="form-control" type="date" name="date_from" value="{{ date_from or '' }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">To date</label>
+                <input class="form-control" type="date" name="date_to" value="{{ date_to or '' }}">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel me-2"></i>Apply</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Event</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Venue</th>
+                    <th>Seats</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in event_rows %}
+                {% set e = row.event %}
+                {% set b = event_status_badge(e, row.registered) %}
+                <tr>
+                    <td class="fw-semibold">{{ event_title(e) }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ e.category.category_name }}</span></td>
+                    <td>{{ e.event_date }}</td>
+                    <td class="small text-muted">{{ format_event_time(e) }}</td>
+                    <td>{{ e.venue.venue_name }}</td>
+                    <td>
+                        <span class="small">{{ row.seats_left }} / {{ e.max_capacity }}</span>
+                        <div class="progress mt-1" style="height: 4px; max-width: 120px;">
+                            {% set raw_pct = (row.registered * 100.0 / e.max_capacity) if e.max_capacity else 0 %}
+                            <div class="progress-bar bg-primary" style="width: {{ [raw_pct, 100] | min }}%"></div>
+                        </div>
+                    </td>
+                    <td><span class="badge bg-{{ b.bg }}">{{ b.label }}</span></td>
+                    <td class="text-end">
+                        {% if row.seats_left <= 0 %}
+                            <span class="badge bg-secondary">Full</span>
+                        {% else %}
+                            <form method="post" action="/student/register-event/{{ e.event_id }}" class="d-inline">
+                                <button class="btn btn-sm btn-success" type="submit"><i class="bi bi-plus-circle me-1"></i>Register</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox display-6 d-block mb-2 opacity-50"></i>
+                        No events match your filters. Try clearing the date range or search keyword.
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 {% endblock %}

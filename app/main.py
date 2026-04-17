@@ -5,21 +5,39 @@ from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import hash_password, verify_password
 from app.database import Base, engine, get_db
+from app.display_utils import event_display_title, event_status_badge, format_event_time
+from app.migrations import ensure_event_extra_columns
 from app.models import Admin, Category, Event, Registration, Student, Venue
 
 app = FastAPI(title="Smart Campus Event Management System")
 app.add_middleware(SessionMiddleware, secret_key=os.getenv("SESSION_SECRET", "dev-secret"))
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
+templates.env.globals["event_title"] = event_display_title
+templates.env.globals["format_event_time"] = format_event_time
+templates.env.globals["event_status_badge"] = event_status_badge
 
 Base.metadata.create_all(bind=engine)
+ensure_event_extra_columns(engine)
+
+
+def registration_count(db: Session, event_id: int) -> int:
+    return db.query(func.count(Registration.registration_id)).filter(Registration.event_id == event_id).scalar() or 0
+
+
+def event_rows_for_events(db: Session, events: list[Event]) -> list[dict]:
+    rows = []
+    for e in events:
+        rc = registration_count(db, e.event_id)
+        rows.append({"event": e, "registered": rc, "seats_left": max(0, e.max_capacity - rc)})
+    return rows
 
 
 def seed_defaults(db: Session) -> None:
@@ -67,7 +85,9 @@ def home(request: Request):
 
 @app.get("/student/register", response_class=HTMLResponse)
 def student_register_page(request: Request):
-    return templates.TemplateResponse(request=request, name="student/register.html", context={"error": None})
+    err = request.query_params.get("err")
+    context = {"error": "Email or Roll Number already exists." if err == "duplicate" else None}
+    return templates.TemplateResponse(request=request, name="student/register.html", context=context)
 
 
 @app.post("/student/register")
@@ -94,12 +114,18 @@ def student_register(
     except IntegrityError:
         db.rollback()
         return RedirectResponse(url="/student/register?err=duplicate", status_code=303)
-    return RedirectResponse(url="/student/login", status_code=303)
+    return RedirectResponse(url="/student/login?msg=registered", status_code=303)
 
 
 @app.get("/student/login", response_class=HTMLResponse)
 def student_login_page(request: Request):
-    return templates.TemplateResponse(request=request, name="student/login.html")
+    err = request.query_params.get("err")
+    msg = request.query_params.get("msg")
+    context = {
+        "error": "Invalid email or password." if err == "1" else None,
+        "success": "Registration successful. Please login." if msg == "registered" else None,
+    }
+    return templates.TemplateResponse(request=request, name="student/login.html", context=context)
 
 
 @app.post("/student/login")
@@ -124,22 +150,62 @@ def student_dashboard(request: Request, db: Session = Depends(get_db)):
         return RedirectResponse("/student/login", 303)
     available = db.query(Event).filter(Event.status == "Upcoming", Event.event_date >= date.today()).count()
     my_regs = db.query(Registration).filter(Registration.student_id == student.student_id).count()
+    upcoming_registered = (
+        db.query(Registration)
+        .join(Event)
+        .filter(
+            Registration.student_id == student.student_id,
+            Event.event_date >= date.today(),
+            Event.status.in_(["Upcoming", "Ongoing"]),
+        )
+        .count()
+    )
+    attended_count = (
+        db.query(Registration)
+        .filter(Registration.student_id == student.student_id, Registration.attendance == "Present")
+        .count()
+    )
     upcoming = (
         db.query(Event)
+        .options(joinedload(Event.category), joinedload(Event.venue))
         .filter(Event.status == "Upcoming", Event.event_date >= date.today())
         .order_by(Event.event_date.asc())
         .limit(3)
         .all()
     )
+    upcoming_rows = event_rows_for_events(db, upcoming)
+    recent_regs = (
+        db.query(Registration)
+        .options(joinedload(Registration.event).joinedload(Event.venue))
+        .filter(Registration.student_id == student.student_id)
+        .order_by(Registration.registered_at.desc())
+        .limit(5)
+        .all()
+    )
     return templates.TemplateResponse(
         request=request,
         name="student/dashboard.html",
-        context={"student": student, "available": available, "my_regs": my_regs, "upcoming": upcoming},
+        context={
+            "student": student,
+            "available": available,
+            "my_regs": my_regs,
+            "upcoming_registered": upcoming_registered,
+            "attended_count": attended_count,
+            "upcoming_rows": upcoming_rows,
+            "recent_regs": recent_regs,
+        },
     )
 
 
 @app.get("/student/events", response_class=HTMLResponse)
-def browse_events(request: Request, category_id: int | None = None, q: str = "", db: Session = Depends(get_db)):
+def browse_events(
+    request: Request,
+    category_id: int | None = None,
+    q: str = "",
+    date_from: date | None = None,
+    date_to: date | None = None,
+    db: Session = Depends(get_db),
+):
     student = current_student(request, db)
     if not student:
         return RedirectResponse("/student/login", 303)
@@ -153,12 +219,37 @@ def browse_events(request: Request, category_id: int | None = None, q: str = "",
         query = query.filter(Event.category_id == category_id)
     if q:
         query = query.filter(Event.event_name.ilike(f"%{q}%"))
+    if date_from:
+        query = query.filter(Event.event_date >= date_from)
+    if date_to:
+        query = query.filter(Event.event_date <= date_to)
     events = query.all()
+    event_rows = event_rows_for_events(db, events)
     categories = db.query(Category).order_by(Category.category_name).all()
+    msg = request.query_params.get("msg")
+    info_message = None
+    error_message = None
+    if msg == "duplicate":
+        error_message = "You already registered for this event."
+    elif msg == "full":
+        error_message = "This event is full."
+    elif msg == "missing":
+        error_message = "Event not found."
+    elif msg == "success":
+        info_message = "Registration successful."
     return templates.TemplateResponse(
         request=request,
         name="student/browse_events.html",
-        context={"events": events, "categories": categories, "selected_cat": category_id, "q": q},
+        context={
+            "event_rows": event_rows,
+            "categories": categories,
+            "selected_cat": category_id,
+            "q": q,
+            "date_from": date_from,
+            "date_to": date_to,
+            "info_message": info_message,
+            "error_message": error_message,
+        },
     )
 
 
@@ -177,7 +268,11 @@ def register_event(event_id: int, request: Request, db: Session = Depends(get_db
     if count >= event.max_capacity:
         return RedirectResponse("/student/events?msg=full", 303)
     db.add(Registration(student_id=student.student_id, event_id=event_id))
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return RedirectResponse("/student/events?msg=duplicate", 303)
     return RedirectResponse("/student/my-registrations?msg=success", 303)
 
 
@@ -193,7 +288,11 @@ def my_registrations(request: Request, db: Session = Depends(get_db)):
         .order_by(Registration.registered_at.desc())
         .all()
     )
-    return templates.TemplateResponse(request=request, name="student/my_registrations.html", context={"rows": rows})
+    msg = request.query_params.get("msg")
+    info_message = "Registration successful." if msg == "success" else None
+    return templates.TemplateResponse(
+        request=request, name="student/my_registrations.html", context={"rows": rows, "info_message": info_message}
+    )
 
 
 @app.get("/student/logout")
@@ -204,7 +303,9 @@ def student_logout(request: Request):
 
 @app.get("/admin/login", response_class=HTMLResponse)
 def admin_login_page(request: Request):
-    return templates.TemplateResponse(request=request, name="admin/login.html")
+    err = request.query_params.get("err")
+    context = {"error": "Invalid username or password." if err == "1" else None}
+    return templates.TemplateResponse(request=request, name="admin/login.html", context=context)
 
 
 @app.post("/admin/login")
@@ -227,13 +328,27 @@ def admin_dashboard(request: Request, db: Session = Depends(get_db)):
     admin = current_admin(request, db)
     if not admin:
         return RedirectResponse("/admin/login", 303)
+    attendance_marked = db.query(Registration).filter(Registration.attendance != "Not Marked").count()
     data = {
         "total_events": db.query(Event).count(),
         "upcoming_events": db.query(Event).filter(Event.status == "Upcoming").count(),
         "total_students": db.query(Student).count(),
         "total_regs": db.query(Registration).count(),
+        "attendance_marked": attendance_marked,
     }
-    return templates.TemplateResponse(request=request, name="admin/dashboard.html", context={"data": data})
+    recent_events = (
+        db.query(Event)
+        .options(joinedload(Event.category), joinedload(Event.venue))
+        .order_by(Event.created_at.desc())
+        .limit(6)
+        .all()
+    )
+    recent_event_rows = event_rows_for_events(db, recent_events)
+    return templates.TemplateResponse(
+        request=request,
+        name="admin/dashboard.html",
+        context={"data": data, "recent_event_rows": recent_event_rows},
+    )
 
 
 @app.get("/admin/events/new", response_class=HTMLResponse)
@@ -259,6 +374,11 @@ def add_event(
     end_time: time = Form(...),
     max_capacity: int = Form(...),
     status: str = Form(...),
+    organizer: str = Form(""),
+    contact_email: str = Form(""),
+    event_type: str = Form(""),
+    duration: str = Form(""),
+    poster_url: str = Form(""),
     db: Session = Depends(get_db),
 ):
     admin = current_admin(request, db)
@@ -266,7 +386,7 @@ def add_event(
         return RedirectResponse("/admin/login", 303)
     db.add(
         Event(
-            event_name=event_name,
+            event_name=event_name.strip(),
             description=description,
             category_id=category_id,
             venue_id=venue_id,
@@ -275,6 +395,11 @@ def add_event(
             end_time=end_time,
             max_capacity=max_capacity,
             status=status,
+            organizer=organizer.strip() or None,
+            contact_email=contact_email.strip() or None,
+            event_type=event_type.strip() or None,
+            duration=duration.strip() or None,
+            poster_url=poster_url.strip() or None,
             created_by=admin.admin_id,
         )
     )
@@ -286,8 +411,13 @@ def add_event(
 def manage_events(request: Request, db: Session = Depends(get_db)):
     if not current_admin(request, db):
         return RedirectResponse("/admin/login", 303)
-    events = db.query(Event).options(joinedload(Event.category), joinedload(Event.venue)).all()
-    return templates.TemplateResponse(request=request, name="admin/manage_events.html", context={"events": events})
+    events = (
+        db.query(Event).options(joinedload(Event.category), joinedload(Event.venue)).order_by(Event.event_date.desc()).all()
+    )
+    event_rows = event_rows_for_events(db, events)
+    return templates.TemplateResponse(
+        request=request, name="admin/manage_events.html", context={"event_rows": event_rows}
+    )
 
 
 @app.post("/admin/events/delete/{event_id}")
@@ -304,7 +434,12 @@ def delete_event(event_id: int, request: Request, db: Session = Depends(get_db))
 def participants(event_id: int, request: Request, db: Session = Depends(get_db)):
     if not current_admin(request, db):
         return RedirectResponse("/admin/login", 303)
-    event = db.get(Event, event_id)
+    event = (
+        db.query(Event)
+        .options(joinedload(Event.venue), joinedload(Event.category))
+        .filter(Event.event_id == event_id)
+        .first()
+    )
     rows = (
         db.query(Registration)
         .options(joinedload(Registration.student))
@@ -312,8 +447,11 @@ def participants(event_id: int, request: Request, db: Session = Depends(get_db))
         .order_by(Registration.registered_at.asc())
         .all()
     )
+    reg_n = registration_count(db, event_id) if event else 0
     return templates.TemplateResponse(
-        request=request, name="admin/participants.html", context={"event": event, "rows": rows}
+        request=request,
+        name="admin/participants.html",
+        context={"event": event, "rows": rows, "registered_count": reg_n},
     )
 
 
@@ -325,7 +463,8 @@ def update_attendance(registration_id: int, attendance: str = Form(...), request
     if row:
         row.attendance = attendance
         db.commit()
-    return RedirectResponse(f"/admin/events/{row.event_id}/participants", 303)
+        return RedirectResponse(f"/admin/events/{row.event_id}/participants", 303)
+    return RedirectResponse("/admin/events", 303)
 
 
 @app.get("/admin/venues", response_class=HTMLResponse)
@@ -358,10 +497,15 @@ def add_venue(
 def reports(request: Request, db: Session = Depends(get_db)):
     if not current_admin(request, db):
         return RedirectResponse("/admin/login", 303)
+    reg_counts = (
+        select(Registration.event_id, func.count(Registration.registration_id).label("cnt"))
+        .group_by(Registration.event_id)
+        .subquery()
+    )
     regs_per_event = (
-        db.query(Event.event_name, func.count(Registration.registration_id).label("total_registered"))
-        .outerjoin(Registration, Event.event_id == Registration.event_id)
-        .group_by(Event.event_id)
+        db.query(Event, func.coalesce(reg_counts.c.cnt, 0).label("total_registered"))
+        .outerjoin(reg_counts, Event.event_id == reg_counts.c.event_id)
+        .order_by(Event.event_date.desc())
         .all()
     )
     by_category = (

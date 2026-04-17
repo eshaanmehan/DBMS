@@ -1,12 +1,98 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="p-5 bg-light rounded-3 border">
-    <h1 class="display-6">Smart Campus Event Management System</h1>
-    <p class="lead">Manage college events, registrations, venues, and attendance from one place.</p>
-    <div class="d-flex gap-2 flex-wrap">
-        <a class="btn btn-primary" href="/student/login">Student Login</a>
-        <a class="btn btn-outline-primary" href="/student/register">Student Register</a>
-        <a class="btn btn-dark" href="/admin/login">Admin Login</a>
+<section class="hero-section text-white rounded-4 p-4 p-lg-5 mb-5 shadow">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <p class="text-uppercase small fw-semibold opacity-75 mb-2 letter-spacing">DBMS · Web Application</p>
+            <h1 class="display-5 fw-bold mb-3">Smart Campus Event Management System</h1>
+            <p class="lead mb-4 opacity-90">Manage college events, registrations, venues, and attendance from one place.</p>
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <span class="badge bg-light text-primary rounded-pill px-3 py-2"><i class="bi bi-check2-circle me-1"></i>Event Registration</span>
+                <span class="badge bg-light text-primary rounded-pill px-3 py-2"><i class="bi bi-building me-1"></i>Venue Management</span>
+                <span class="badge bg-light text-primary rounded-pill px-3 py-2"><i class="bi bi-clipboard-check me-1"></i>Attendance Tracking</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light btn-lg text-primary fw-semibold" href="/student/login"><i class="bi bi-box-arrow-in-right me-2"></i>Student Login</a>
+                <a class="btn btn-outline-light btn-lg" href="/student/register"><i class="bi bi-person-plus me-2"></i>Student Register</a>
+                <a class="btn btn-outline-light btn-lg" href="/admin/login"><i class="bi bi-shield-lock me-2"></i>Admin Login</a>
+            </div>
+        </div>
+        <div class="col-lg-4 d-none d-lg-block text-center">
+            <div class="hero-icon-circle mx-auto d-flex align-items-center justify-content-center">
+                <i class="bi bi-mortarboard display-1"></i>
+            </div>
+        </div>
     </div>
-</div>
+</section>
+
+<section class="mb-5">
+    <h2 class="h4 fw-bold mb-4 text-center">System Features</h2>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 rounded-4 p-4">
+                <div class="text-primary mb-3"><i class="bi bi-calendar2-plus fs-2"></i></div>
+                <h3 class="h6 fw-bold">Event Registration</h3>
+                <p class="small text-muted mb-0">Students browse upcoming events, filter by category, and register with capacity checks.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 rounded-4 p-4">
+                <div class="text-primary mb-3"><i class="bi bi-building fs-2"></i></div>
+                <h3 class="h6 fw-bold">Venue Management</h3>
+                <p class="small text-muted mb-0">Admins maintain venues with location and capacity for scheduling.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 rounded-4 p-4">
+                <div class="text-primary mb-3"><i class="bi bi-clipboard-data fs-2"></i></div>
+                <h3 class="h6 fw-bold">Attendance Tracking</h3>
+                <p class="small text-muted mb-0">Mark participation per registration for reporting and records.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 rounded-4 p-4">
+                <div class="text-primary mb-3"><i class="bi bi-graph-up-arrow fs-2"></i></div>
+                <h3 class="h6 fw-bold">Admin Monitoring</h3>
+                <p class="small text-muted mb-0">Dashboards and reports aggregate events, students, and registrations.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-body p-4 p-lg-5">
+            <h2 class="h4 fw-bold mb-4">How It Works</h2>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <span class="step-badge rounded-circle bg-primary text-white fw-bold">1</span>
+                        <div>
+                            <h3 class="h6 fw-bold">Browse Events</h3>
+                            <p class="small text-muted mb-0">View upcoming events with date, time, venue, and availability.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <span class="step-badge rounded-circle bg-primary text-white fw-bold">2</span>
+                        <div>
+                            <h3 class="h6 fw-bold">Register Online</h3>
+                            <p class="small text-muted mb-0">One student account; duplicate registrations are blocked in the database.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <span class="step-badge rounded-circle bg-primary text-white fw-bold">3</span>
+                        <div>
+                            <h3 class="h6 fw-bold">Attend &amp; Track</h3>
+                            <p class="small text-muted mb-0">Admins view participants and update attendance for each event.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 {% endblock %}

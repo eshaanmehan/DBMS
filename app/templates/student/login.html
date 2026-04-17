@@ -1,11 +1,35 @@
 {% extends "base.html" %}
+{% block title %}Student Login · Smart Campus Events{% endblock %}
 {% block content %}
-<h3>Student Login</h3>
-<form method="post" class="card p-3 col-md-6">
-    <label class="form-label">Email</label>
-    <input name="email" type="email" class="form-control" required>
-    <label class="form-label mt-2">Password</label>
-    <input name="password" type="password" class="form-control" required>
-    <button class="btn btn-primary mt-3">Login</button>
-</form>
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-5">
+        <div class="text-center mb-4">
+            <span class="page-header-icon d-inline-flex mb-3"><i class="bi bi-person-badge fs-4"></i></span>
+            <h1 class="h3 fw-bold">Student Login</h1>
+            <p class="text-muted small mb-0">Sign in with your registered college email.</p>
+        </div>
+        {% if success %}
+        <div class="alert alert-success rounded-3"><i class="bi bi-check-circle me-2"></i>{{ success }}</div>
+        {% endif %}
+        {% if error %}
+        <div class="alert alert-danger rounded-3"><i class="bi bi-exclamation-triangle me-2"></i>{{ error }}</div>
+        {% endif %}
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input name="email" type="email" class="form-control form-control-lg" placeholder="you@college.edu" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Password</label>
+                        <input name="password" type="password" class="form-control form-control-lg" required>
+                    </div>
+                    <button class="btn btn-primary btn-lg w-100" type="submit"><i class="bi bi-box-arrow-in-right me-2"></i>Login</button>
+                </form>
+                <p class="small text-center text-muted mt-3 mb-0">New student? <a href="/student/register">Create an account</a></p>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

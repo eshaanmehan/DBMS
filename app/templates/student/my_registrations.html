@@ -1,24 +1,70 @@
 {% extends "base.html" %}
+{% block title %}My Registrations · Smart Campus Events{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between">
-    <h3>My Registrations</h3>
-    <a href="/student/dashboard" class="btn btn-outline-secondary btn-sm">Back</a>
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-journal-text me-2 text-primary"></i>My Registrations</h1>
+        <p class="text-muted small mb-0">Events you joined via the <code>registrations</code> table (student ↔ event).</p>
+    </div>
+    <a href="/student/dashboard" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-2"></i>Dashboard</a>
 </div>
-<table class="table table-bordered mt-3">
-    <thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Status</th><th>Attendance</th><th>Registered At</th></tr></thead>
-    <tbody>
-    {% for r in rows %}
-        <tr>
-            <td>{{ r.event.event_name }}</td>
-            <td>{{ r.event.event_date }}</td>
-            <td>{{ r.event.venue.venue_name }}</td>
-            <td>{{ r.event.status }}</td>
-            <td>{{ r.attendance }}</td>
-            <td>{{ r.registered_at }}</td>
-        </tr>
-    {% else %}
-        <tr><td colspan="6" class="text-center">No registrations yet</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
+
+{% if info_message %}
+<div class="alert alert-success rounded-3 shadow-sm"><i class="bi bi-check-circle me-2"></i>{{ info_message }}</div>
+{% endif %}
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Event</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Venue</th>
+                    <th>Event Status</th>
+                    <th>Attendance</th>
+                    <th>Registered At</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for r in rows %}
+                {% set e = r.event %}
+                <tr>
+                    <td class="fw-semibold">{{ event_title(e) }}</td>
+                    <td>{{ e.event_date }}</td>
+                    <td class="small text-muted">{{ format_event_time(e) }}</td>
+                    <td>{{ e.venue.venue_name }}</td>
+                    <td>
+                        {% if e.status == 'Upcoming' %}<span class="badge bg-primary">Upcoming</span>
+                        {% elif e.status == 'Ongoing' %}<span class="badge bg-info text-dark">Ongoing</span>
+                        {% elif e.status == 'Completed' %}<span class="badge bg-success">Completed</span>
+                        {% elif e.status == 'Cancelled' %}<span class="badge bg-secondary">Cancelled</span>
+                        {% else %}<span class="badge bg-light text-dark border">{{ e.status }}</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if r.attendance == 'Present' %}<span class="badge bg-success">Present</span>
+                        {% elif r.attendance == 'Absent' %}<span class="badge bg-danger">Absent</span>
+                        {% else %}<span class="badge bg-warning text-dark">Not Marked</span>{% endif %}
+                    </td>
+                    <td class="small text-muted">
+                        {% if r.registered_at and r.registered_at.strftime is defined %}
+                            {{ r.registered_at.strftime('%d %b %Y, %H:%M') }}
+                        {% else %}
+                            {{ r.registered_at or '—' }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox display-6 d-block mb-2 opacity-50"></i>
+                        No registrations yet. Open <strong>Browse Events</strong> and click Register.
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 {% endblock %}

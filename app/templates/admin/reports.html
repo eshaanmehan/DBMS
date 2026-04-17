@@ -1,36 +1,71 @@
 {% extends "base.html" %}
+{% block title %}Reports · Admin{% endblock %}
 {% block content %}
-<h3>Reports</h3>
-<div class="row">
-    <div class="col-md-6">
-        <h5>Registrations Per Event</h5>
-        <table class="table table-sm table-bordered">
-            <thead><tr><th>Event</th><th>Total</th></tr></thead>
-            <tbody>
-                {% for r in regs_per_event %}
-                    <tr><td>{{ r.event_name }}</td><td>{{ r.total_registered }}</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<div class="mb-4">
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-graph-up me-2 text-primary"></i>Reports</h1>
+    <p class="text-muted small mb-0">Aggregate queries: counts per event (GROUP BY), events per category, upcoming list.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-3">Registrations per event</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light"><tr><th>Event</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                            {% for ev, total_registered in regs_per_event %}
+                                <tr>
+                                    <td class="fw-semibold">{{ event_title(ev) }}</td>
+                                    <td class="text-end"><span class="badge bg-primary">{{ total_registered }}</span></td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="2" class="text-muted text-center py-3">No data</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-6">
-        <h5>Events By Category</h5>
-        <table class="table table-sm table-bordered">
-            <thead><tr><th>Category</th><th>Total Events</th></tr></thead>
-            <tbody>
-                {% for c in by_category %}
-                    <tr><td>{{ c.category_name }}</td><td>{{ c.total_events }}</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-3">Events by category</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light"><tr><th>Category</th><th class="text-end">Events</th></tr></thead>
+                        <tbody>
+                            {% for c in by_category %}
+                                <tr>
+                                    <td>{{ c.category_name }}</td>
+                                    <td class="text-end"><span class="badge bg-secondary">{{ c.total_events }}</span></td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="2" class="text-muted text-center py-3">No data</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
-<h5 class="mt-3">Upcoming Events</h5>
-<ul class="list-group">
-    {% for e in upcoming %}
-        <li class="list-group-item">{{ e.event_name }} - {{ e.event_date }} - {{ e.status }}</li>
-    {% else %}
-        <li class="list-group-item">No upcoming events</li>
-    {% endfor %}
-</ul>
+
+<div class="card border-0 shadow-sm rounded-4 mt-4">
+    <div class="card-body p-4">
+        <h2 class="h6 fw-bold mb-3">Upcoming events</h2>
+        <ul class="list-group list-group-flush rounded-3 border">
+            {% for e in upcoming %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">{{ event_title(e) }}</span>
+                    <span class="small text-muted">{{ e.event_date }} · <span class="badge bg-primary">{{ e.status }}</span></span>
+                </li>
+            {% else %}
+                <li class="list-group-item text-muted text-center py-4">No upcoming events.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
 {% endblock %}
